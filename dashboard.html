@@ -9,9 +9,9 @@ h1{font-size:20px;margin:0 0 8px}h2{font-size:15px;margin:0 0 6px}
 p{margin:7px 0;overflow-wrap:anywhere}button,textarea,input,select{font:inherit}
 details.ai{background:#fff;border:1px solid #cedde0;border-radius:8px;padding:10px;margin:10px 0}
 details.ai summary{cursor:pointer;font-weight:bold}
-#ai-form label{display:block;margin:10px 0 6px;font-weight:bold}
-#ai-form input,#ai-form select{box-sizing:border-box;width:100%;padding:7px;border:1px solid #9eb5bb;border-radius:5px;background:white}
-#ai-form button{margin-top:10px}
+#ai-form label,#send-limit-form label{display:block;margin:10px 0 6px;font-weight:bold}
+#ai-form input,#ai-form select,#send-limit-form input{box-sizing:border-box;width:100%;padding:7px;border:1px solid #9eb5bb;border-radius:5px;background:white}
+#ai-form button,#send-limit-form button{margin-top:10px}
 #setup{margin:10px 0}
 button{padding:7px 10px;border:1px solid #9eb5bb;border-radius:6px;background:white;color:#173840;cursor:pointer}
 button.primary{background:#21665e;color:white;border-color:#21665e}button:disabled{opacity:.55;cursor:default}
@@ -42,6 +42,16 @@ textarea{box-sizing:border-box;width:100%;min-height:100px;resize:vertical;borde
     <p id="ai-key-state" class="muted"></p>
     <button id="ai-save" type="submit" class="primary">Save AI settings</button>
     <p id="ai-status" role="status"></p>
+  </form>
+</details>
+<details class="ai" id="send-limit" hidden>
+  <summary>Daily send limit</summary>
+  <form id="send-limit-form">
+    <label for="send-limit-input">Daily send limit: how many emails the system may send in one day</label>
+    <input id="send-limit-input" type="number" min="1" max="2000" step="1" required>
+    <p class="muted">Your account ceiling: free Gmail sends about 100 emails a day through a script; Google Workspace about 1,500 a day. Keep this number below your account's ceiling.</p>
+    <button id="send-limit-save" type="submit" class="primary">Save daily send limit</button>
+    <p id="send-limit-status" role="status"></p>
   </form>
 </details>
 <button id="refresh" type="button" hidden>Refresh</button>
@@ -128,12 +138,20 @@ const aiKey = document.getElementById('ai-key');
 const aiKeyState = document.getElementById('ai-key-state');
 const aiStatus = document.getElementById('ai-status');
 const aiSave = document.getElementById('ai-save');
+const sendLimitPanel = document.getElementById('send-limit');
+const sendLimitForm = document.getElementById('send-limit-form');
+const sendLimitInput = document.getElementById('send-limit-input');
+const sendLimitSave = document.getElementById('send-limit-save');
+const sendLimitStatus = document.getElementById('send-limit-status');
 let providerOptions = [];
 let settingsLoaded = false;
+let sendLimitLoaded = false;
+let sendLimitMax = 2000;
 
 function startReview() {
   setupPanel.hidden = true;
   aiSettings.hidden = false;
+  sendLimitPanel.hidden = false;
   refresh.hidden = false;
   load();
 }
@@ -226,6 +244,41 @@ aiForm.addEventListener('submit', event => {
     aiSave.disabled = false;
     aiStatus.textContent = error.message || 'Could not save AI settings.';
   }).saveEmailAiSettings(config);
+});
+
+sendLimitPanel.addEventListener('toggle', () => {
+  if (!sendLimitPanel.open || sendLimitLoaded) return;
+  sendLimitSave.disabled = true;
+  sendLimitStatus.textContent = 'Loading daily send limit…';
+  google.script.run.withSuccessHandler(data => {
+    sendLimitMax = data.max || 2000;
+    sendLimitInput.max = sendLimitMax;
+    sendLimitInput.value = data.limit;
+    sendLimitLoaded = true;
+    sendLimitSave.disabled = false;
+    sendLimitStatus.textContent = '';
+  }).withFailureHandler(error => {
+    sendLimitStatus.textContent = error.message || 'Could not load the daily send limit.';
+  }).getDailySendLimit();
+});
+
+sendLimitForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const limit = Number(sendLimitInput.value);
+  if (!Number.isInteger(limit) || limit < 1 || limit > sendLimitMax) {
+    sendLimitStatus.textContent = 'Enter a whole number between 1 and ' + sendLimitMax + '.';
+    return;
+  }
+  sendLimitSave.disabled = true;
+  sendLimitStatus.textContent = 'Saving…';
+  google.script.run.withSuccessHandler(data => {
+    sendLimitInput.value = data.limit;
+    sendLimitSave.disabled = false;
+    sendLimitStatus.textContent = 'Saved. The system may now send up to ' + data.limit + ' emails a day.';
+  }).withFailureHandler(error => {
+    sendLimitSave.disabled = false;
+    sendLimitStatus.textContent = error.message || 'Could not save the daily send limit.';
+  }).saveDailySendLimit({limit});
 });
 
 refresh.addEventListener('click', () => load());
