@@ -90,8 +90,11 @@ class HumanReviewService {
     }
     const changes = {'Last Sent': new Date()};
     if (review.Kind === 'INITIAL') {
+      const next = new Date(changes['Last Sent']);
+      next.setDate(next.getDate() + 7);
       Object.assign(changes, {'Initial Message ID': sent.id, 'Thread ID': sent.threadId,
-        Status: CONFIG.STATUS.EMAIL_SENT, Send: 'SENT'});
+        Status: CONFIG.STATUS.EMAIL_SENT, Send: 'SENT',
+        'Follow-up Date': next, 'Follow-up Count': 0});
     } else if (review.Kind === 'FOLLOWUP') {
       const count = Number(currentLead['Follow-up Count'] || 0) + 1;
       const next = new Date();
