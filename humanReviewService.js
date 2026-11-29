@@ -67,7 +67,9 @@ class HumanReviewService {
       const current = SheetService.getRows(CONFIG.SHEETS.LEADS).filter(row =>
         String(row['Lead ID']) === String(review['Lead ID']) || EmailPolicy.email(row.Email) === email);
       if (current.length !== 1 || String(current[0]['Lead ID']) !== String(review['Lead ID'])
-        || EmailPolicy.email(current[0].Email) !== email) throw new Error('Lead or recipient changed before sending.');
+        || EmailPolicy.email(current[0].Email) !== email) {
+        throw new Error('Lead or recipient changed before sending.');
+      }
       currentLead = current[0];
       context = this.checkReview(review, currentLead);
     } catch (error) {
