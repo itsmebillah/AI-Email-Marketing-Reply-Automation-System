@@ -51,7 +51,7 @@ class HumanReviewService {
     const since = Date.now() - 86400000;
     const attempts = reviews.filter(row => ['SENDING', 'SENT', 'SEND_UNKNOWN'].includes(row.Status)
       && new Date(row['Decision At']).getTime() >= since);
-    if (attempts.length >= 20) throw new Error('The rolling 24-hour limit has been reached.');
+    if (attempts.length >= 50) throw new Error('The rolling 24-hour limit has been reached.');
     if (reviews.some(row => row['Review ID'] !== request.id && EmailPolicy.email(row.Email) === email
       && ['SENDING', 'SEND_UNKNOWN'].includes(row.Status))) {
       throw new Error('An earlier send needs reconciliation before any more mail to this recipient.');
@@ -67,9 +67,7 @@ class HumanReviewService {
       const current = SheetService.getRows(CONFIG.SHEETS.LEADS).filter(row =>
         String(row['Lead ID']) === String(review['Lead ID']) || EmailPolicy.email(row.Email) === email);
       if (current.length !== 1 || String(current[0]['Lead ID']) !== String(review['Lead ID'])
-        || EmailPolicy.email(current[0].Email) !== email) {
-        throw new Error('Lead or recipient changed before sending.');
-      }
+        || EmailPolicy.email(current[0].Email) !== email) throw new Error('Lead or recipient changed before sending.');
       currentLead = current[0];
       context = this.checkReview(review, currentLead);
     } catch (error) {
