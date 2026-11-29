@@ -42,6 +42,10 @@ const CONFIG = {
     // setting is missing or invalid. Raise it in the Settings sheet.
     DAILY_SEND_DEFAULT: 50,
 
+    // Highest Gmail daily sending limit (Workspace). The dashboard rejects
+    // larger values; free Gmail tops out near 100 a day through a script.
+    DAILY_SEND_MAX: 2000,
+
     // Most initial emails auto-sent per trigger run.
     AUTO_SEND_PER_RUN: 10
 

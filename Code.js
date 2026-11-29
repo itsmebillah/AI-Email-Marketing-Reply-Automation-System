@@ -107,6 +107,19 @@ function saveEmailAiSettings(request) {
   });
 }
 
+function getDailySendLimit() {
+  EmailPolicy.requireOwner();
+  return {limit: SettingsService.dailySendLimit(), max: CONFIG.LIMITS.DAILY_SEND_MAX};
+}
+
+function saveDailySendLimit(request) {
+  EmailPolicy.requireOwner();
+  return withEmailLock_(() => {
+    EmailPolicy.requirePrivateWorkbook();
+    return {limit: SettingsService.setDailySendLimit(request && request.limit)};
+  });
+}
+
 function getDashboard() {
   EmailPolicy.requireOwner();
   return DashboardService.getDashboard();
