@@ -51,7 +51,8 @@ class HumanReviewService {
     const since = Date.now() - 86400000;
     const attempts = reviews.filter(row => ['SENDING', 'SENT', 'SEND_UNKNOWN'].includes(row.Status)
       && new Date(row['Decision At']).getTime() >= since);
-    if (attempts.length >= 20) throw new Error('The rolling 24-hour limit has been reached.');
+    const limit = SettingsService.dailySendLimit();
+    if (attempts.length >= limit) throw new Error('The rolling 24-hour limit has been reached.');
     if (reviews.some(row => row['Review ID'] !== request.id && EmailPolicy.email(row.Email) === email
       && ['SENDING', 'SEND_UNKNOWN'].includes(row.Status))) {
       throw new Error('An earlier send needs reconciliation before any more mail to this recipient.');

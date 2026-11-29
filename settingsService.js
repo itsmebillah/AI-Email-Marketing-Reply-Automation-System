@@ -8,4 +8,9 @@ class SettingsService {
   static enabled(key) {
     return String(this.get(key)).trim().toLowerCase() === 'true';
   }
+
+  static dailySendLimit() {
+    const raw = Number(String(this.get('DAILY_SEND_LIMIT') || '').trim());
+    return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : CONFIG.LIMITS.DAILY_SEND_DEFAULT;
+  }
 }

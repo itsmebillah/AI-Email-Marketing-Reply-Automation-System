@@ -34,6 +34,17 @@ const CONFIG = {
 
     CLOSED: "CLOSED"
 
+  },
+
+  LIMITS: {
+
+    // Default rolling 24-hour send cap, used when the DAILY_SEND_LIMIT
+    // setting is missing or invalid. Raise it in the Settings sheet.
+    DAILY_SEND_DEFAULT: 50,
+
+    // Most initial emails auto-sent per trigger run.
+    AUTO_SEND_PER_RUN: 10
+
   }
 
 };

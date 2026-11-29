@@ -3,6 +3,7 @@ function onOpen() {
     .addItem('Review queue', 'openDashboard')
     .addItem('Set up Settings controls', 'prepareEmailSettings')
     .addItem('Queue ready leads', 'processNewLeads')
+    .addItem('Auto-send pending queue', 'autoSendPending')
     .addItem('Check replies', 'checkReplies')
     .addItem('Schedule automation', 'createTriggers')
     .addToUi();
@@ -53,6 +54,10 @@ function processNewLeads() {
 
 function sendCampaign() {
   return processNewLeads();
+}
+
+function autoSendPending() {
+  return maintainEmailQueue_(() => AutoSendService.run());
 }
 
 function checkReplies() {
@@ -154,7 +159,7 @@ function installReviewRouting_() {
     alert.sheet.setColumnWidth(alert.headers.indexOf(label) + 1, 145);
   }
   const present = new Set(SheetService.getRows(CONFIG.SHEETS.SETTINGS).map(row => row.Key));
-  for (const [Key, Value] of Object.entries({WHATSAPP_ENABLED: false, TELEGRAM_ENABLED: false, TWILIO_CONTENT_SID: ''})) {
+  for (const [Key, Value] of Object.entries({WHATSAPP_ENABLED: false, TELEGRAM_ENABLED: false, TWILIO_CONTENT_SID: '', AUTO_SEND: '', DAILY_SEND_LIMIT: 50})) {
     if (!present.has(Key)) SheetService.appendRecord(CONFIG.SHEETS.SETTINGS, {Key, Value});
   }
 }
@@ -166,7 +171,7 @@ function sortEmailSettings_() {
   if (!column || count < 2) return;
   const order = [
     'AI_ENABLED', 'AI_PROVIDER', 'AI_MODEL', 'CONFIDENCE_THRESHOLD', 'GROQ_MODEL', 'GROQ_API_KEY',
-    'EMAIL_SEND_ENABLED', 'AUTO_SEND_NEW_LEADS', 'FOLLOWUP_QUEUE_ENABLED', 'AUTO_REPLY_ENABLED',
+    'EMAIL_SEND_ENABLED', 'AUTO_SEND_NEW_LEADS', 'AUTO_SEND', 'DAILY_SEND_LIMIT', 'FOLLOWUP_QUEUE_ENABLED', 'AUTO_REPLY_ENABLED',
     'WHATSAPP_ENABLED', 'TWILIO_SID', 'TWILIO_TOKEN', 'TWILIO_FROM', 'TWILIO_TO', 'TWILIO_CONTENT_SID',
     'TELEGRAM_ENABLED', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'
   ];
