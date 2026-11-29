@@ -16,7 +16,12 @@ const CONFIG = {
 
     SETTINGS: "Settings",
 
-    PROCESSED_REPLIES: "ProcessedReplies"
+    PROCESSED_REPLIES: "ProcessedReplies",
+
+    // Permanent record of every lead ever collected. The queue checks it
+    // before sending so an address that was already contacted is never
+    // mailed twice. Never delete rows from here.
+    LEAD_ARCHIVE: "LeadArchive"
 
   },
 
@@ -32,7 +37,11 @@ const CONFIG = {
 
     HUMAN_REVIEW: "HUMAN_REVIEW",
 
-    CLOSED: "CLOSED"
+    CLOSED: "CLOSED",
+
+    // Flagged by the queue when the address was already contacted
+    // (see LeadArchiveService). Never queued or sent again.
+    DUPLICATE: "DUPLICATE"
 
   },
 
