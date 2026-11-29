@@ -1,6 +1,6 @@
 const EMAIL_SCHEMA = {
   Leads: ['Lead ID', 'Name', 'Email', 'Company', 'Status', 'Send', 'Thread ID',
-    'Last Sent', 'Follow-up Date', 'Follow-up Count', 'Initial Message ID'],
+    'Last Sent', 'Follow-up Date', 'Follow-up Count', 'Initial Message ID', 'Notes'],
   Templates: ['Template ID', 'Template Name', 'Subject', 'Body'],
   KnowledgeBase: ['Category', 'Content', 'Review Keywords'],
   EmailLogs: ['Log ID', 'Lead ID', 'Thread ID', 'Subject', 'Sent Date', 'Type'],
@@ -9,7 +9,9 @@ const EMAIL_SCHEMA = {
     'Kind', 'Thread ID', 'Source Message ID', 'Subject', 'Draft', 'Decision At', 'Sent Message ID', 'Draft Revision', 'WhatsApp Alert', 'Telegram Alert'],
   ProcessedReplies: ['Message ID', 'Thread ID', 'Processed Date'],
   Settings: ['Key', 'Value'],
-  Suppressions: ['Email', 'Reason', 'Date']
+  Suppressions: ['Email', 'Reason', 'Date'],
+  LeadArchive: ['Lead ID', 'Business', 'Email', 'Website', 'Country', 'Sector', 'Source URL',
+    'Date Added', 'Status', 'Last Sent', 'Notes']
 };
 
 function setupProject() {

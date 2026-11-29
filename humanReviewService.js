@@ -110,6 +110,9 @@ class HumanReviewService {
     } catch (_) {
       return 'Gmail accepted the message. Reconcile the lead and EmailLogs against this SENT review.';
     }
+    // Mirror the outcome into the permanent archive so this address is
+    // never mailed twice. Best effort; a missing archive never fails a send.
+    LeadArchiveService.sync(lead, {Status: changes.Status, 'Last Sent': changes['Last Sent']});
     return 'Gmail accepted the message.';
   }
 

@@ -14,7 +14,10 @@ class GmailMonitor {
       try {
         const context = GmailService.inspect(lead);
         const email = EmailPolicy.email(lead.Email);
-        const update = values => SheetService.updateRecord(CONFIG.SHEETS.LEADS, 'Lead ID', String(lead['Lead ID']), values);
+        const update = values => {
+          SheetService.updateRecord(CONFIG.SHEETS.LEADS, 'Lead ID', String(lead['Lead ID']), values);
+          LeadArchiveService.sync(lead, values);
+        };
         for (const message of context.inbound) {
           const id = message.getId();
           if (processed.has(id)) continue;
