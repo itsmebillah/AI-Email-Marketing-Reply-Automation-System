@@ -1,10 +1,12 @@
 class LeadArchiveService {
   // Archive statuses that mean the address was already contacted. A row
   // with Status NEW is a lead waiting to be contacted, never a duplicate.
-  static CONTACTED_STATUSES = [
-    CONFIG.STATUS.EMAIL_SENT, CONFIG.STATUS.CLOSED, CONFIG.STATUS.REPLIED,
-    CONFIG.STATUS.AI_REPLIED, CONFIG.STATUS.HUMAN_REVIEW
-  ];
+  static get CONTACTED_STATUSES() {
+    return [
+      CONFIG.STATUS.EMAIL_SENT, CONFIG.STATUS.CLOSED, CONFIG.STATUS.REPLIED,
+      CONFIG.STATUS.AI_REPLIED, CONFIG.STATUS.HUMAN_REVIEW
+    ];
+  }
 
   // Rows from a tab, or [] when the tab is missing (older copies). The queue
   // must keep working even without an archive tab.
