@@ -18,6 +18,7 @@ const tables = {
 const flags = new Map([['AUTO_REPLY_SETTINGS_SHEET_ID', 'workbook']]);
 let sends = 0, alerts = 0, suggestions = 0, uncertain = false;
 let sendEnabled = true, draft = 'Thank you. Could you share more details?';
+let dailyLimit = 50, rolling = {total: 0, reviewed: 0, autoReplies: 0};
 let intent = 'service_info';
 const gmail = {
   inspect: () => ({threadId: 'thread', later: [message], inbound: [message], hasUnrecognizedSender: false}),
@@ -39,9 +40,10 @@ const runContext = vm.createContext({
     appendRecord: (name, row) => tables[name].push({...row}),
     updateRecord: (name, key, id, values) => Object.assign(tables[name].find(row => row[key] === id), values)
   },
-  SettingsService: {get: key => key === 'AUTO_REPLY_ENABLED'},
+  SettingsService: {get: key => key === 'AUTO_REPLY_ENABLED', dailySendLimit: () => dailyLimit},
   GmailService: gmail,
-  EmailPolicy: {email: x => x, headerEmail: x => x, suppressed: () => false, sendEnabled: () => sendEnabled},
+  EmailPolicy: {email: x => x, headerEmail: x => x, suppressed: () => false, sendEnabled: () => sendEnabled,
+    rollingSendAttempts: () => rolling},
   AiService: {suggest: () => {suggestions++; return {intent, confidence: 98, reply: draft};}},
   HumanReviewService: {
     index: () => new Set(tables.HumanReview.map(row => row['Review ID'])),
@@ -49,6 +51,7 @@ const runContext = vm.createContext({
       'Review ID': id, 'Thread ID': row['Thread ID'], Kind: kind, Reason: reason, Status: 'PENDING'
     })
   },
+  LeadArchiveService: {sync() {}},
   ReviewAlerts: {notify: () => { alerts++; }}
 });
 for (const file of ['config.js', 'knowledgeService.js', 'gmailMonitor.js']) {
@@ -112,4 +115,26 @@ tables.ProcessedReplies.pop();
 assert.equal(run(), 0);
 assert.equal(sends, 3);
 assert.equal(tables.HumanReview.length, 1);
-console.log('PASS: ordinary auto-reply, priority review and alert, no-draft logging, reply address safety, paused sending, and no repeated uncertain send.');
+// The shared DAILY_SEND_LIMIT binds auto-replies too: reviewer-approved
+// sends already used the whole quota, so no AI draft is even requested.
+tables.EmailLogs.length = 0;
+uncertain = false;
+intent = 'service_info';
+draft = 'Thank you. Could you share more details?';
+dailyLimit = 5;
+rolling = {total: 5, reviewed: 5, autoReplies: 0};
+const suggestionsBeforeLimit = suggestions;
+inbox.id = 'msg-7';
+assert.equal(run(), 0);
+assert.equal(sends, 3);
+assert.equal(suggestions, suggestionsBeforeLimit);
+assert.equal(tables.AILogs.at(-1).Action, 'auto_reply_limit');
+
+// The 20-per-day auto-reply sub-cap still applies under a larger limit.
+dailyLimit = 50;
+rolling = {total: 20, reviewed: 0, autoReplies: 20};
+inbox.id = 'msg-8';
+assert.equal(run(), 0);
+assert.equal(sends, 3);
+assert.equal(tables.AILogs.at(-1).Action, 'auto_reply_limit');
+console.log('PASS: ordinary auto-reply, priority review and alert, no-draft logging, reply address safety, paused sending, no repeated uncertain send, and shared daily send limit.');
