@@ -100,6 +100,24 @@ class EmailPolicy {
     if (!this.suppressed(email)) SheetService.appendRecord('Suppressions', {Email: email, Reason: reason, Date: new Date()});
   }
 
+  // Every send attempt in the rolling 24-hour window, whichever path made
+  // it. Reviewer-approved sends are counted from HumanReview (SENDING and
+  // SEND_UNKNOWN included, so an unconfirmed delivery still uses quota);
+  // their EmailLogs rows are deliberately not counted again. Auto-replies
+  // never pass through HumanReview, so they are counted from EmailLogs.
+  // Both send paths check this total against DAILY_SEND_LIMIT, so neither
+  // can spend quota the other has already used.
+  static rollingSendAttempts(now) {
+    const since = (now === undefined ? Date.now() : now) - 86400000;
+    const reviewed = SheetService.getRows(CONFIG.SHEETS.HUMAN_REVIEW)
+      .filter(row => ['SENDING', 'SENT', 'SEND_UNKNOWN'].includes(row.Status)
+        && new Date(row['Decision At']).getTime() >= since).length;
+    const autoReplies = SheetService.getRows(CONFIG.SHEETS.EMAIL_LOGS)
+      .filter(row => ['AUTO_REPLY', 'AUTO_REPLY_SENDING', 'AUTO_REPLY_UNKNOWN'].includes(row.Type)
+        && new Date(row['Sent Date']).getTime() >= since).length;
+    return {total: reviewed + autoReplies, reviewed, autoReplies};
+  }
+
   static canFollowUp(lead, now) {
     const date = lead['Follow-up Date'];
     const count = Number(lead['Follow-up Count'] || 0);

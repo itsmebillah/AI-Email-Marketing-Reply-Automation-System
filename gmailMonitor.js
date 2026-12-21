@@ -135,10 +135,13 @@ class AutoReplies {
     if (logs.some(row => row['Thread ID'] === threadId && ['AUTO_REPLY_SENDING', 'AUTO_REPLY_UNKNOWN'].includes(row.Type))) {
       return {...result, action: 'auto_reply_delivery_unresolved'};
     }
-    const cutoff = Date.now() - 86400000;
-    const sends = logs.filter(row => ['AUTO_REPLY', 'AUTO_REPLY_SENDING', 'AUTO_REPLY_UNKNOWN'].includes(row.Type)
-      && new Date(row['Sent Date']).getTime() >= cutoff);
-    if (sends.length >= 20) return {...result, action: 'auto_reply_limit'};
+    // Auto-replies keep their own 20-per-day sub-cap, and also share the
+    // operator's DAILY_SEND_LIMIT with reviewer-approved sends: a small
+    // configured limit must not be bypassed by this path.
+    const attempts = EmailPolicy.rollingSendAttempts();
+    if (attempts.autoReplies >= 20 || attempts.total >= SettingsService.dailySendLimit()) {
+      return {...result, action: 'auto_reply_limit'};
+    }
     const draft = AiService.suggest(body);
     if (draft.intent === 'other' && !String(draft.reply || '').trim()) {
       draft.reply = 'Hello,\n\nThank you for your message. Could you share a little more about what you would like to know so we can help?';

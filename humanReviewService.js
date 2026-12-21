@@ -48,11 +48,10 @@ class HumanReviewService {
       || EmailPolicy.email(matching[0].Email) !== email) throw new Error('Lead or recipient changed, or is duplicated.');
     const lead = matching[0];
     this.checkReview(review, lead);
-    const since = Date.now() - 86400000;
-    const attempts = reviews.filter(row => ['SENDING', 'SENT', 'SEND_UNKNOWN'].includes(row.Status)
-      && new Date(row['Decision At']).getTime() >= since);
     const limit = SettingsService.dailySendLimit();
-    if (attempts.length >= limit) throw new Error('The rolling 24-hour limit has been reached.');
+    if (EmailPolicy.rollingSendAttempts().total >= limit) {
+      throw new Error('The rolling 24-hour limit has been reached.');
+    }
     if (reviews.some(row => row['Review ID'] !== request.id && EmailPolicy.email(row.Email) === email
       && ['SENDING', 'SEND_UNKNOWN'].includes(row.Status))) {
       throw new Error('An earlier send needs reconciliation before any more mail to this recipient.');
